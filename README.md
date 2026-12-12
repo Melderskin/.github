@@ -25,8 +25,8 @@ Four kinds: `dotnet` (C# and .NET), `site` (static sites), `expo` (Expo and Reac
 | `.githooks/pre-commit` | all, the same | gitleaks on the staged changes before every commit; uses an installed gitleaks or the Docker image (pinned by digest), and stops the commit if neither is there |
 | `.githooks/install.sh`, `install.ps1` | all, the same | Turn the hook on once per clone (`core.hooksPath`), from bash or PowerShell |
 | `.githooks/README.md` | all, the same | How to turn it on, install gitleaks per OS, and what to do when it stops a commit |
-| `LICENSE` | all, the same | **A placeholder.** No licence is chosen yet; replace the file when one is |
-| `.github/CODEOWNERS` | all, the same | `* @Melderskin/<team>`: put the owning team (not a person) in place of `<team>` |
+| `LICENSE` | all, the same | All rights reserved, Melderskin AS (decided 2026-12-12). Nobody may use the code without written permission |
+| `.github/CODEOWNERS` | all, the same | `* @Melderskin/maintainers`: the team that is asked to review every pull request. It needs write access to the repo |
 | `build.ps1`, `test.ps1`, `serve.ps1` | all, one per kind | The first three of the four commands. .NET: `dotnet build`, `dotnet test` and `dotnet run` (fill in the project); sites: a copy of `src/` (replace it with the site's build), an internal-link check of `dist/` and a local server; Expo: the npm scripts; docs: "nothing to do" |
 | `check.ps1` | all, the same | What CI runs, on your machine: build, test, the guard's tests, known vulnerable packages (.NET) and gitleaks over the history |
 | `build.sh`, `test.sh`, `serve.sh`, `check.sh` | all, the same | Run the `.ps1` of the same name from bash |

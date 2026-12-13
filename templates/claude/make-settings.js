@@ -74,6 +74,14 @@ const hook = (file, timeout, more = {}) => ({
 // The guard fails closed: if it is missing, crashes, is too slow or pwsh isn't installed, the tool call is blocked
 // (needs Claude Code v2.1.314 or later, see the README). The field has no effect on a Stop hook.
 const guard = hook("guard.ps1", 30, { onFailure: "block" });
+// After a long session is summarised (compacted), remind Claude once to offer a retro and a fresh session.
+// It only prints a line that Claude reads; it runs no file and blocks nothing.
+const afterCompact = {
+  type: "command",
+  command: "pwsh",
+  args: ["-NoProfile", "-Command", "Write-Output 'This session was just summarised (compacted). At the next natural stop, suggest /retro and a fresh session, once.'"],
+  timeout: 15,
+};
 
 for (const [kind, k] of Object.entries(kinds)) {
   const settings = {
@@ -85,6 +93,7 @@ for (const [kind, k] of Object.entries(kinds)) {
     },
     hooks: {
       PreToolUse: [{ matcher: "Read|Edit|Write|MultiEdit|Grep|Glob|Bash|PowerShell", hooks: [guard] }],
+      SessionStart: [{ matcher: "compact", hooks: [afterCompact] }],
       ...(k.stop ? { Stop: [{ hooks: [hook(k.stop, 600)] }] } : {}),
     },
   };

@@ -12,7 +12,12 @@ $ErrorActionPreference = 'Stop'
 # --- Per repo: folders where the person is asked before an agent reads or writes (the hub: private, archive).
 $AskFolders = @('private', 'archive')
 
-try { $hook = [Console]::In.ReadToEnd() | ConvertFrom-Json } catch { exit 0 }
+$hook = $null
+try { $hook = [Console]::In.ReadToEnd() | ConvertFrom-Json } catch { $hook = $null }
+if (-not $hook -or -not $hook.tool_name) {
+  [Console]::Error.WriteLine('Blocked by guard.ps1: it could not read the tool call it was asked to check.')
+  exit 2
+}
 $tool = $hook.tool_name
 $ti = $hook.tool_input
 $paths = (@($ti.file_path, $ti.path, $ti.pattern, $ti.notebook_path) | Where-Object { $_ }) -join "`n"

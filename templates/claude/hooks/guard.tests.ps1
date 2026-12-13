@@ -210,6 +210,12 @@ try {
     $got = if ($code -eq 2) { 'block' } elseif ($code -eq 0 -and "$out" -match '"permissionDecision":"ask"') { 'ask' } elseif ($code -eq 0) { 'pass' } else { "exit $code" }
     [pscustomobject]@{ Ok = $got -eq $c[0]; Expected = $c[0]; Got = $got; Case = "$($c[1]): $($c[2] -replace '\r?\n', '\n')" }
   }
+  # Input the guard can't read: it can't say the call is safe, so it must block.
+  $results = @($results) + @(foreach ($raw in '', 'not json', '{"tool_name":"Bash","tool_input":', '{}') {
+    $raw | pwsh -NoProfile -File $Guard 2>$null | Out-Null
+    $got = if ($LASTEXITCODE -eq 2) { 'block' } else { "exit $LASTEXITCODE" }
+    [pscustomobject]@{ Ok = $got -eq 'block'; Expected = 'block'; Got = $got; Case = "unreadable input: '$raw'" }
+  })
 }
 finally {
   Remove-Item -Recurse -Force -LiteralPath $tmp -ErrorAction SilentlyContinue

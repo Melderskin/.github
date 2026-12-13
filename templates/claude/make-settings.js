@@ -63,11 +63,17 @@ const kinds = {
   },
 };
 
-const hook = (file, timeout) => ({
+// Exec form (args): Claude Code starts pwsh itself, with no shell in between, so it works the same on every OS.
+const hook = (file, timeout, more = {}) => ({
   type: "command",
-  command: `pwsh -NoProfile -File "$CLAUDE_PROJECT_DIR/.claude/hooks/${file}"`,
+  command: "pwsh",
+  args: ["-NoProfile", "-File", `\${CLAUDE_PROJECT_DIR}/.claude/hooks/${file}`],
   timeout,
+  ...more,
 });
+// The guard fails closed: if it is missing, crashes, is too slow or pwsh isn't installed, the tool call is blocked
+// (Claude Code v2.1.295 or later; older versions let the call through). The field has no effect on a Stop hook.
+const guard = hook("guard.ps1", 30, { onFailure: "block" });
 
 for (const [kind, k] of Object.entries(kinds)) {
   const settings = {
@@ -78,7 +84,7 @@ for (const [kind, k] of Object.entries(kinds)) {
       deny: [...base.deny, ...k.deny],
     },
     hooks: {
-      PreToolUse: [{ matcher: "Read|Edit|Write|MultiEdit|Grep|Glob|Bash|PowerShell", hooks: [hook("guard.ps1", 15)] }],
+      PreToolUse: [{ matcher: "Read|Edit|Write|MultiEdit|Grep|Glob|Bash|PowerShell", hooks: [guard] }],
       ...(k.stop ? { Stop: [{ hooks: [hook(k.stop, 600)] }] } : {}),
     },
   };

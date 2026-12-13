@@ -56,3 +56,34 @@ jobs:
         if: always()
         shell: pwsh
         run: pwsh -NoProfile -File templates/claude/hooks/guard.tests.ps1
+
+  # The setup script for Claude Code's cloud sessions, on a clean Ubuntu 24.04 without PowerShell, as they have.
+  cloud-setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      IMAGE: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: It installs PowerShell, and the guard's tests pass there
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo "$IMAGE" bash -ec '
+            if command -v pwsh; then echo "the image already has PowerShell"; exit 1; fi
+            bash -e templates/claude/cloud-setup.sh
+            apt-get install -y -qq git >/dev/null
+            pwsh -NoProfile -File templates/claude/hooks/guard.tests.ps1
+            bash templates/claude/cloud-setup.sh > /tmp/log
+            grep "already installed" /tmp/log'
+      - name: With another signing key it installs nothing, and the session still starts
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo "$IMAGE" bash -ec '
+            sed "s/fpr=BC52/fpr=0000/" templates/claude/cloud-setup.sh > /tmp/setup.sh
+            if cmp -s /tmp/setup.sh templates/claude/cloud-setup.sh; then echo "the key was not changed"; exit 1; fi
+            bash -e /tmp/setup.sh > /tmp/log 2>&1
+            cat /tmp/log
+            grep "not the expected one" /tmp/log
+            if command -v pwsh; then echo "PowerShell was installed anyway"; exit 1; fi'

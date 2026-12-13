@@ -72,7 +72,7 @@ const hook = (file, timeout, more = {}) => ({
   ...more,
 });
 // The guard fails closed: if it is missing, crashes, is too slow or pwsh isn't installed, the tool call is blocked
-// (Claude Code v2.1.295 or later; older versions let the call through). The field has no effect on a Stop hook.
+// (needs Claude Code v2.1.314 or later, see the README). The field has no effect on a Stop hook.
 const guard = hook("guard.ps1", 30, { onFailure: "block" });
 
 for (const [kind, k] of Object.entries(kinds)) {

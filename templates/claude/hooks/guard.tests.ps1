@@ -211,7 +211,8 @@ try {
     [pscustomobject]@{ Ok = $got -eq $c[0]; Expected = $c[0]; Got = $got; Case = "$($c[1]): $($c[2] -replace '\r?\n', '\n')" }
   }
   # Input the guard can't read: it can't say the call is safe, so it must block.
-  $results = @($results) + @(foreach ($raw in '', 'not json', '{"tool_name":"Bash","tool_input":', '{}') {
+  $results = @($results) + @(foreach ($raw in '', 'not json', '{"tool_name":"Bash","tool_input":', '{}',
+    '{"tool_name":"Bash"}', '{"tool_name":"Bash","tool_input":{}}', '[{"tool_name":"Bash","tool_input":{"command":"ls"}}]') {
     $raw | pwsh -NoProfile -File $Guard 2>$null | Out-Null
     $got = if ($LASTEXITCODE -eq 2) { 'block' } else { "exit $LASTEXITCODE" }
     [pscustomobject]@{ Ok = $got -eq 'block'; Expected = 'block'; Got = $got; Case = "unreadable input: '$raw'" }

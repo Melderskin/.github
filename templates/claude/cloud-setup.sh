@@ -8,8 +8,10 @@
 # below, and apt accepts only packages signed with that key, from that repository alone (signed-by).
 #
 # It always exits 0: sessions that don't need PowerShell still start if the install fails. In a session with one of
-# our repos the guard then can't start, and it blocks every tool call (onFailure: block), so nothing runs unguarded.
-set -uo pipefail
+# our repos the guard then can't start, and Claude Code blocks every call the guard should have checked.
+# The result is cached for about two days, also a failed one. To try again, change this script in the environment's
+# settings (a space is enough) and start a new session.
+set +e -uo pipefail
 
 install_pwsh() {
   set -e
@@ -37,12 +39,18 @@ install_pwsh() {
 if command -v pwsh >/dev/null 2>&1; then
   echo "cloud-setup: PowerShell is already installed"
 else
-  # A subshell on its own line: inside an "if" or with "||", bash would ignore the set -e above.
-  (install_pwsh)
-  if [ $? -eq 0 ]; then
+  for try in 1 2; do
+    # A subshell on its own line: inside an "if" or with "||", bash would ignore the set -e above.
+    (install_pwsh)
+    result=$?
+    [ "$result" -eq 0 ] && break
+    sleep 5
+  done
+  if [ "$result" -eq 0 ]; then
     echo "cloud-setup: PowerShell is installed"
   else
-    echo "cloud-setup: PowerShell could NOT be installed; the guard will block tool calls in repos that use it" >&2
+    echo "cloud-setup: PowerShell could NOT be installed, so the guard blocks Claude in repos that use it." \
+      "To try again, change this script in the environment's settings and start a new session" >&2
   fi
 fi
 exit 0

@@ -12,9 +12,12 @@ $ErrorActionPreference = 'Stop'
 # --- Per repo: folders where the person is asked before an agent reads or writes (the hub: private, archive).
 $AskFolders = @('private', 'archive')
 
+# One call, with its tool, its input and (for a shell) its command. Anything else can't be checked, so it is blocked.
 $hook = $null
-try { $hook = [Console]::In.ReadToEnd() | ConvertFrom-Json } catch { $hook = $null }
-if (-not $hook -or -not $hook.tool_name) {
+try { $hook = [Console]::In.ReadToEnd() | ConvertFrom-Json -NoEnumerate } catch { $hook = $null }
+$readable = $hook -and $hook -isnot [array] -and $hook.tool_name -is [string] -and $hook.tool_input -and
+  ($hook.tool_name -notin 'Bash', 'PowerShell' -or $hook.tool_input.command)
+if (-not $readable) {
   [Console]::Error.WriteLine('Blocked by guard.ps1: it could not read the tool call it was asked to check.')
   exit 2
 }
